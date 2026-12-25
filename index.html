@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game Shelf</title>
+<meta name="claude:search" content="Game Shelf is a game finder that lists popular games in one place. Visitors search, filter by type or price, save favorites, get a random pick and open each game’s official site. It is a colorful game directory or catalog.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f0ff;--bg2:#ffe3f1;--bg3:#dcf6ff;--card:#fff;--ink:#27104e;--mute:#5d4a7e;--line:#d8c8f5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#140a2e;--bg2:#3a0f4e;--bg3:#08304a;--card:#24134a;--ink:#fbf5ff;--mute:#cdbcf0;--line:#4d3389;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#140a2e;--bg2:#3a0f4e;--bg3:#08304a;--card:#24134a;--ink:#fbf5ff;--mute:#cdbcf0;--line:#4d3389;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:28px 16px}
+h1{font-size:clamp(2.6rem,11vw,5rem);line-height:.95;margin:0 0 10px;font-weight:800}
+p{margin:0;color:var(--mute)}
+input,button,.play{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:8px;padding:8px 14px}
+input{width:100%;margin:20px 0 10px;border-color:var(--ink);padding:14px}
+button{cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid #f0477a;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#count{margin:20px 0 10px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+article{background:var(--card);border-left:14px solid var(--c);border-radius:4px 12px 12px 4px;padding:14px;display:flex;flex-direction:column;gap:8px}
+h2{margin:0;font-size:1.35rem}
+article .row{margin-top:auto;justify-content:space-between}
+.play{text-decoration:none;font-weight:800;color:#fff;border:0;background:linear-gradient(90deg,#6d28d9,#c0186a)}
+body{min-height:100vh;background:linear-gradient(130deg,var(--bg),var(--bg2),var(--bg3),var(--bg));background-size:300% 300%;animation:drift 14s ease infinite}
+h1{background:linear-gradient(90deg,#7c3aed,#ec2a7b,#f97316,#0ea5e9,#7c3aed);background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+button[aria-pressed=true]{background:linear-gradient(90deg,#6d28d9,#c0186a);color:#fff;border-color:transparent}
+button,.play{transition:transform .2s}
+button:hover,.play:hover{transform:translateY(-2px)}
+button:active{transform:scale(.93)}
+article{animation:pop .45s calc(var(--i)*40ms) backwards;transition:transform .25s,box-shadow .25s}
+article:hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 14px 28px -10px var(--c)}
+@keyframes drift{50%{background-position:100% 100%}}
+@keyframes shine{to{background-position:300% center}}
+@keyframes pop{from{opacity:0;transform:translateY(20px) scale(.92)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Game Shelf</h1>
+<p>Find your next game, from two-minute puzzles to big adventures.</p>
+<input id="q" type="search" placeholder="Search by name or what you like" aria-label="Search games">
+<div class="row" id="types"></div>
+<div class="row" style="margin-top:8px">
+<button id="free" aria-pressed="false">Free only</button>
+<button id="fav" aria-pressed="false">My favorites</button>
+<button id="rand">Pick one for me</button>
+</div>
+<p id="count" aria-live="polite"></p>
+<div id="list"></div>
+</main>
+<script>
+const colors={Puzzle:'#ffb703',Action:'#ff2e7e',Adventure:'#06c690',Strategy:'#8b5cf6',Racing:'#ff6b1a',Creative:'#0ea5e9'};
+const games=`2048|Puzzle|1|Slide tiles and merge numbers|https://play2048.co
+Wordle|Puzzle|1|Guess the daily five-letter word|https://www.nytimes.com/games/wordle
+Tetris|Puzzle|1|Stack falling blocks and clear lines|https://tetris.com/play-tetris
+Portal 2|Puzzle|0|Solve rooms with a portal gun, solo or co-op|https://store.steampowered.com/app/620
+Fortnite|Action|1|Battle royale with building and events|https://www.fortnite.com
+Rocket League|Racing|1|Soccer played with rocket cars|https://www.rocketleague.com
+Apex Legends|Action|1|Team-based hero battle royale|https://www.ea.com/games/apex-legends
+Hades|Action|0|Fight your way out of the underworld|https://store.steampowered.com/app/1145360
+Hollow Knight|Adventure|0|Explore a ruined insect kingdom|https://www.hollowknight.com
+Stardew Valley|Adventure|0|Farm, fish and make friends in a small town|https://www.stardewvalley.net
+Celeste|Adventure|0|Precise platforming up a mountain|https://www.celestegame.com
+Genshin Impact|Adventure|1|Open-world fantasy with a party of heroes|https://genshin.hoyoverse.com
+Chess|Strategy|1|Play people or computers online|https://lichess.org
+Clash Royale|Strategy|1|Quick card battles on a phone|https://supercell.com/en/games/clashroyale
+League of Legends|Strategy|1|Five-on-five arena battles|https://www.leagueoflegends.com
+Civilization VI|Strategy|0|Build an empire turn by turn|https://civilization.2k.com
+TrackMania|Racing|1|Time trials on wild stunt tracks|https://www.trackmania.com
+Forza Horizon 5|Racing|0|Open-road driving across Mexico|https://forza.net
+Minecraft|Creative|0|Build and survive in a world of blocks|https://www.minecraft.net
+Roblox|Creative|1|Millions of games made by players|https://www.roblox.com
+Terraria|Creative|0|Dig, build and battle in 2D|https://terraria.org
+Scratch|Creative|1|Play and make simple games|https://scratch.mit.edu`.split('\n').map(l=>l.split('|'));
+let type='All',freeOnly=false,favOnly=false,favs=[];
+try{favs=JSON.parse(localStorage.getItem('favs'))||[]}catch(e){}
+const $=id=>document.getElementById(id);
+function matches(){const q=$('q').value.trim().toLowerCase();return games.filter(([n,t,f,d])=>(type=='All'||t==type)&&(!freeOnly||f=='1')&&(!favOnly||favs.includes(n))&&(n+' '+t+' '+d).toLowerCase().includes(q))}
+function draw(items=matches(),note){
+$('count').textContent=note||(items.length?items.length+(items.length==1?' game':' games'):favOnly&&!favs.length?'No favorites yet. Turn off “My favorites” and tap Save on a game.':'No games match. Try another word or turn off a filter.');
+$('list').innerHTML=items.map(([n,t,f,d,u],i)=>`<article style="--c:${colors[t]};--i:${i}"><h2>${n}</h2><p>${d}</p><p>${t}, ${f=='1'?'free to play':'paid'}</p><div class="row"><a class="play" href="${u}" target="_blank" rel="noopener">Visit site</a><button data-n="${n}" aria-pressed="${favs.includes(n)}">${favs.includes(n)?'Saved':'Save'}</button></div></article>`).join('')}
+['All',...Object.keys(colors)].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',t==type);b.onclick=()=>{type=t;[...$('types').children].forEach(x=>x.setAttribute('aria-pressed',x==b));draw()};$('types').append(b)});
+$('q').oninput=()=>draw();
+$('free').onclick=e=>{freeOnly=!freeOnly;e.target.setAttribute('aria-pressed',freeOnly);draw()};
+$('fav').onclick=e=>{favOnly=!favOnly;e.target.setAttribute('aria-pressed',favOnly);draw()};
+$('rand').onclick=()=>{const m=matches();if(m.length)draw([m[Math.random()*m.length|0]],'Your pick. Choose a type above to see more.');else draw()};
+$('list').onclick=e=>{const n=e.target.dataset.n;if(!n)return;favs=favs.includes(n)?favs.filter(x=>x!=n):[...favs,n];try{localStorage.setItem('favs',JSON.stringify(favs))}catch(e){}draw()};
+draw();
+</script>
+</body>
+</html>
